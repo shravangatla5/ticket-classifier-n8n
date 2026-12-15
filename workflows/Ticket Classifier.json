@@ -1,0 +1,169 @@
+{
+  "name": "Ticket Classifier",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Subject: {{ $json.body.subject }}\nMessage: {{ $json.body.message }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a support ticket classifier. Return ONLY valid JSON, no extra text. Fields: - category: billing, technical, account, feature_request, or general - urgency: low, medium, or high - sentiment: positive, neutral, or negative - summary: max 20 words"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "be6dade6-8076-4069-ae12-5be32e506991",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('Webhook').first().json.body;\nconst raw = $input.first().json.text || '';\nconst clean = raw.replace(/```json|```/g, '').trim();\n\nlet ai = {};\ntry { ai = JSON.parse(clean); } catch (e) {}\n\nreturn [{\n  json: {\n    sender_email: input.from,\n    subject: input.subject,\n    body: input.message,\n    category: ai.category || 'general',\n    urgency: ai.urgency || 'medium',\n    sentiment: ai.sentiment || 'neutral',\n    summary: ai.summary || 'Could not summarize'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        0
+      ],
+      "id": "b55888ec-fe88-4f82-a06f-d7f8f38324f9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "database": {
+          "__rl": true,
+          "value": "ticket_db",
+          "mode": "list",
+          "cachedResultName": "ticket_db"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tickets",
+          "mode": "list",
+          "cachedResultName": "tickets"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.6,
+      "position": [
+        800,
+        0
+      ],
+      "id": "93fa93ca-783b-4373-a2fb-52115fe067fe",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "mySql": {
+          "id": "ql2bawSk7YlRSxa5",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ticket",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "27163d96-c089-4106-a614-4c09649c8ef2",
+      "name": "Webhook",
+      "webhookId": "886f76ad-e299-45bd-968a-76911416456a"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        208
+      ],
+      "id": "1ed7846a-c073-4440-a3d2-c8bf71748f6e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qiShWZAimPbInmCZ",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "254dd04b-2d2d-4ce5-9d00-59e5a571adac",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f1f0d0782dac7f20df8d43a7745fd02c6dac88670a6202f3bdc218ec6445933d"
+  },
+  "nodeGroups": [],
+  "id": "sGnd7au2khXy7OYw",
+  "tags": []
+}

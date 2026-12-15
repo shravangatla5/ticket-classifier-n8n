@@ -1,0 +1,5 @@
+{
+  "from": "anita@example.com",
+  "subject": "Cannot login",
+  "message": "I forgot my password and the reset email is not coming."
+}
